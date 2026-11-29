@@ -110,10 +110,20 @@ export function ChatPage({
     void loadAgents();
   }, [loadAgents]);
 
+  const prevSelectedProjectPropRef = useRef<string | null>(selectedProjectId);
+
   // Sync when TopBar switches project
   useEffect(() => {
-    if (selectedProjectId && agents.some((a) => a.projectId === selectedProjectId)) {
+    if (
+      selectedProjectId &&
+      selectedProjectId !== prevSelectedProjectPropRef.current &&
+      agents.some((a) => a.projectId === selectedProjectId)
+    ) {
+      prevSelectedProjectPropRef.current = selectedProjectId;
       setActiveProjectId(selectedProjectId);
+      setActiveVersionNum(null);
+      setActiveConversationId(null);
+      setChatError(null);
     }
   }, [selectedProjectId, agents]);
 

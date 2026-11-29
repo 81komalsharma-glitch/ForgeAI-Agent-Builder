@@ -1083,7 +1083,7 @@ export function validateAgentDefinition(
     );
     for (const check of unsupportedChecks) {
       const falselyPromised = sp.mustAnswerTopics.find((t) =>
-        phrasesConflictOrMatch(t, check.capability)
+        phrasesContradict(t, check.capability)
       );
       const handledInRefuseOrMissing =
         sp.mustRefuseTopics.some((t) => phrasesConflictOrMatch(t, check.capability)) ||
