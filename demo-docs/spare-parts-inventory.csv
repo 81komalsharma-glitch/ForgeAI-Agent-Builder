@@ -1,0 +1,13 @@
+Part ID,Part name,Vessel,Available quantity,Reorder level,Unit price,Supplier,Lead time days
+SP-1001,Main Engine Fuel Injector Assembly,MV Pacific Meridian,4,3,1450.00,Nordic Marine Propulsion AB,14
+SP-1002,Cylinder Liner O-Ring Seal Kit,MV Pacific Meridian,2,5,210.50,Baltic Gasket & Seal Co.,7
+SP-1003,Turbocharger Rotor Bearing Set,MV Pacific Meridian,0,2,3200.00,Nordic Marine Propulsion AB,21
+SP-2001,Lube Oil Purifier Bowl Disc Stack,MV Coral Star,6,2,890.00,Apex Centrifuges Pte Ltd,10
+SP-2002,Seawater Cooling Pump Mechanical Seal,MV Coral Star,1,4,340.00,Baltic Gasket & Seal Co.,5
+SP-2003,Auxiliary Generator AVR Module,MV Coral Star,0,1,1120.00,Kobe Marine Electrics,18
+SP-2004,Boiler Feedwater Level Sensor,MV Coral Star,5,2,475.00,Kobe Marine Electrics,9
+SP-3001,Bilge High-Level Float Switch,MV Northern Horizon,12,4,95.00,Harbor Control Systems,3
+SP-3002,Steering Gear Hydraulic Solenoid Valve,MV Northern Horizon,2,3,680.00,Rotterdam Hydraulics BV,12
+SP-3003,Exhaust Gas Temperature Thermocouple,MV Northern Horizon,8,4,135.00,Harbor Control Systems,4
+SP-3004,Main Air Compressor Piston Ring Set,MV Northern Horizon,0,2,540.00,Rotterdam Hydraulics BV,15
+SP-4001,Freshwater Generator Titanium Plate Pack,MV Pacific Meridian,3,2,1950.00,Apex Centrifuges Pte Ltd,16

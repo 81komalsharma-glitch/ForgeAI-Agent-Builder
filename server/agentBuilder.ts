@@ -634,6 +634,31 @@ function normalizePhrase(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+const PHRASE_STOPWORDS = new Set([
+  'the', 'and', 'for', 'with', 'from', 'about', 'into', 'that', 'this',
+  'including', 'related', 'questions', 'topic', 'topics', 'information',
+  'general', 'company', 'staff', 'details', 'using', 'based', 'uploaded',
+]);
+
+const GENERAL_POLICY_MARKERS = new Set([
+  'policy', 'policies', 'procedure', 'procedures', 'rule', 'rules',
+  'guideline', 'guidelines', 'eligibility', 'overview', 'coverage',
+  'benefit', 'benefits', 'specification', 'specifications', 'tier', 'tiers',
+]);
+
+const SPECIFIC_ACTION_OR_LOOKUP_MARKERS = new Set([
+  'balance', 'balances', 'record', 'records', 'lookup', 'lookups',
+  'individual', 'account', 'accounts', 'personal', 'private',
+  'diagnose', 'diagnosis', 'prescribe', 'prescription', 'legal', 'lawsuit',
+  'execute', 'submit', 'approve', 'live', 'unverified', 'external', 'invented',
+]);
+
+function extractContentTokens(text: string): string[] {
+  return normalizePhrase(text)
+    .split(' ')
+    .filter((w) => w.length > 2 && !PHRASE_STOPWORDS.has(w));
+}
+
 function phrasesConflictOrMatch(a: string, b: string): boolean {
   const na = normalizePhrase(a);
   const nb = normalizePhrase(b);
@@ -644,6 +669,43 @@ function phrasesConflictOrMatch(a: string, b: string): boolean {
   if (wordsA.length === 0 || wordsB.size === 0) return false;
   const overlap = wordsA.filter((w) => wordsB.has(w)).length;
   return overlap >= Math.min(2, wordsA.length, wordsB.size);
+}
+
+function phrasesContradict(answerTopic: string, refuseTopic: string): boolean {
+  const na = normalizePhrase(answerTopic);
+  const nb = normalizePhrase(refuseTopic);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+
+  const tokensA = extractContentTokens(answerTopic);
+  const tokensB = extractContentTokens(refuseTopic);
+  if (tokensA.length === 0 || tokensB.length === 0) return false;
+
+  const setA = new Set(tokensA);
+  const setB = new Set(tokensB);
+
+  const aIsGeneralPolicy = tokensA.some((t) => GENERAL_POLICY_MARKERS.has(t));
+  const bIsSpecificActionOrLookup = tokensB.some((t) =>
+    SPECIFIC_ACTION_OR_LOOKUP_MARKERS.has(t)
+  );
+  if (aIsGeneralPolicy && bIsSpecificActionOrLookup) {
+    // Allow general policy rules in must-answer alongside individual lookups / live actions in must-refuse
+    const nonPolicyTokensA = tokensA.filter((t) => !GENERAL_POLICY_MARKERS.has(t));
+    const nonActionTokensB = tokensB.filter(
+      (t) => !SPECIFIC_ACTION_OR_LOOKUP_MARKERS.has(t)
+    );
+    if (nonPolicyTokensA.length > 0 && nonActionTokensB.length > 0) {
+      return false;
+    }
+  }
+
+  if (na.includes(nb) || nb.includes(na)) {
+    return true;
+  }
+
+  const overlapCount = [...setA].filter((t) => setB.has(t)).length;
+  const minSize = Math.min(setA.size, setB.size);
+  return overlapCount >= Math.min(3, minSize) && overlapCount / minSize >= 0.65;
 }
 
 export function coerceAgentDefinitionInput(
@@ -960,7 +1022,7 @@ export function validateAgentDefinition(
     // 1. Direct contradictions within systemPrompt (mustAnswer vs mustRefuse)
     for (const ansTopic of sp.mustAnswerTopics) {
       for (const refTopic of sp.mustRefuseTopics) {
-        if (phrasesConflictOrMatch(ansTopic, refTopic)) {
+        if (phrasesContradict(ansTopic, refTopic)) {
           errors.push({
             field: 'systemPrompt.contradiction',
             severity: 'error',
@@ -973,7 +1035,7 @@ export function validateAgentDefinition(
     // 2. Contradictions between approved requirements mustRefuseTopics and systemPrompt mustAnswerTopics/scope
     for (const reqRefuse of reqs.mustRefuseTopics) {
       const answeredConflict = sp.mustAnswerTopics.find((t) =>
-        phrasesConflictOrMatch(t, reqRefuse)
+        phrasesContradict(t, reqRefuse)
       );
       if (answeredConflict) {
         errors.push({
@@ -998,7 +1060,7 @@ export function validateAgentDefinition(
     // 3. Contradictions between approved requirements mustAnswerTopics and systemPrompt mustRefuseTopics
     for (const reqAnswer of reqs.mustAnswerTopics) {
       const refusedConflict = sp.mustRefuseTopics.find((t) =>
-        phrasesConflictOrMatch(t, reqAnswer)
+        phrasesContradict(reqAnswer, t)
       );
       if (refusedConflict) {
         // Allow refusal if this topic was marked Unsupported by Groundability Guard

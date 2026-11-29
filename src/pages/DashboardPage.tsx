@@ -1,15 +1,24 @@
 import { useMemo, useState } from 'react';
 import {
+  BarChart3,
   Download,
   Eye,
+  FlaskConical,
   FolderPlus,
+  MessageSquare,
   Plus,
   Search,
   Trash2,
+  Wrench,
 } from 'lucide-react';
 import { deleteProject } from '../services/api';
 import type { NavSectionId, ProjectSummary } from '../types/agent';
 import { formatBytes, formatDateTime, formatStageLabel } from '../utils/format';
+
+const DEMO_PROJECT_NAMES = [
+  'HR Policy Assistant',
+  'Ship-Spares Procurement Assistant',
+];
 
 interface DashboardPageProps {
   projects: ProjectSummary[];
@@ -58,6 +67,12 @@ export function DashboardPage({
         p.brief.toLowerCase().includes(q)
     );
   }, [projects, searchQuery]);
+
+  const demoProjects = useMemo(() => {
+    return DEMO_PROJECT_NAMES.map((demoName) =>
+      projects.find((p) => p.name.toLowerCase() === demoName.toLowerCase())
+    ).filter((p): p is ProjectSummary => Boolean(p));
+  }, [projects]);
 
   const handleConfirmDelete = async (projectId: string) => {
     setDeletingId(projectId);
@@ -132,6 +147,247 @@ export function DashboardPage({
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error || deleteError}
         </div>
+      )}
+
+      {/* Demo Projects & Demo Project Comparison (strictly from live saved project data) */}
+      {!loading && demoProjects.length > 0 && (
+        <section className="space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  Demo Projects
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Independent end-to-end ForgeAI builds using genuine uploaded documents, evaluations, optimization runs, reports, and chat execution.
+                </p>
+              </div>
+              <span className="text-xs font-mono text-slate-500 tabular-nums">
+                {demoProjects.length} active demo project{demoProjects.length === 1 ? '' : 's'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {demoProjects.map((demo) => {
+                const isCompleteEval =
+                  demo.latestEvaluationRunStatus === 'completed';
+                const remainingFailuresText =
+                  demo.latestEvaluationRunFailedCount === null
+                    ? 'Not Available'
+                    : `${demo.latestEvaluationRunFailedCount} failed` +
+                      (demo.latestEvaluationRunErrorCount
+                        ? ` · ${demo.latestEvaluationRunErrorCount} error`
+                        : '') +
+                      (demo.latestEvaluationRunSkippedCount
+                        ? ` · ${demo.latestEvaluationRunSkippedCount} skipped`
+                        : '');
+
+                return (
+                  <div
+                    key={demo.id}
+                    className="border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4 bg-slate-50/40"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-semibold text-slate-900">
+                            {demo.name}
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            {demo.domain} · {formatStageLabel(demo.stage)}
+                          </p>
+                        </div>
+                        <span className="text-xs font-mono text-slate-600 tabular-nums shrink-0">
+                          {demo.agentSavedVersion ? `Agent v${demo.agentSavedVersion}` : 'No Agent'}
+                        </span>
+                      </div>
+
+                      <p className="text-xs text-slate-700 leading-relaxed">
+                        {demo.agentPurpose}
+                      </p>
+
+                      <div className="pt-2 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono tabular-nums text-slate-700">
+                        <div>
+                          <span className="block text-[11px] font-sans text-slate-500">
+                            Documents
+                          </span>
+                          <span>{demo.documentCount}</span>
+                        </div>
+                        <div>
+                          <span className="block text-[11px] font-sans text-slate-500">
+                            Eval Cases
+                          </span>
+                          <span>{demo.evaluationTestCaseCount || 'Not Available'}</span>
+                        </div>
+                        <div>
+                          <span className="block text-[11px] font-sans text-slate-500">
+                            Baseline -&gt; Final
+                          </span>
+                          <span>
+                            {demo.baselineEvaluationRunScore !== null
+                              ? `${demo.baselineEvaluationRunScore.toFixed(1)}%`
+                              : 'N/A'}{' '}
+                            -&gt;{' '}
+                            {demo.latestEvaluationRunScore !== null
+                              ? `${demo.latestEvaluationRunScore.toFixed(1)}%`
+                              : 'N/A'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="block text-[11px] font-sans text-slate-500">
+                            Remaining
+                          </span>
+                          <span>
+                            {remainingFailuresText}
+                            {!isCompleteEval && demo.latestEvaluationRunStatus
+                              ? ` (${demo.latestEvaluationRunStatus})`
+                              : ''}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectProject(demo.id);
+                          onInspectProject(demo.id);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-slate-500" />
+                        <span>Open Project</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectProject(demo.id);
+                          onNavigate('builder');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <Wrench className="w-3.5 h-3.5 text-slate-500" />
+                        <span>View Agent</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectProject(demo.id);
+                          onNavigate('evaluation');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <FlaskConical className="w-3.5 h-3.5 text-slate-500" />
+                        <span>View Evaluation</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectProject(demo.id);
+                          onNavigate('reports');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <BarChart3 className="w-3.5 h-3.5 text-slate-500" />
+                        <span>View Final Report</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectProject(demo.id);
+                          onNavigate('chat');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1E3A8A] text-white text-xs font-medium hover:bg-[#1E40AF]"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        <span>Run Chat</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Demo Project Comparison Table */}
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200">
+              <h2 className="text-base font-semibold text-slate-900">
+                Demo Project Comparison
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Side-by-side metrics sourced directly from each project’s saved JSON configuration, evaluation runs, and optimization history.
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 font-medium text-slate-600">
+                    <th className="py-3 px-5">Project Name</th>
+                    <th className="py-3 px-4">Agent Purpose</th>
+                    <th className="py-3 px-3 text-right">Docs</th>
+                    <th className="py-3 px-3 text-right">Eval Cases</th>
+                    <th className="py-3 px-3 text-right">Baseline Score</th>
+                    <th className="py-3 px-3 text-right">Final Score</th>
+                    <th className="py-3 px-3 text-right">Opt Iterations</th>
+                    <th className="py-3 px-5 text-right">Remaining Failures</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {demoProjects.map((demo) => {
+                    const failCount = demo.latestEvaluationRunFailedCount;
+                    const errCount = demo.latestEvaluationRunErrorCount ?? 0;
+                    const skipCount = demo.latestEvaluationRunSkippedCount ?? 0;
+                    const remainingCell =
+                      failCount === null
+                        ? 'Not Available'
+                        : `${failCount} failed${errCount > 0 ? ` (${errCount} err)` : ''}${skipCount > 0 ? ` (${skipCount} skip)` : ''}`;
+
+                    return (
+                      <tr key={demo.id} className="hover:bg-slate-50/70">
+                        <td className="py-3 px-5 font-semibold text-slate-900 whitespace-nowrap">
+                          {demo.name}
+                        </td>
+                        <td className="py-3 px-4 text-slate-700 max-w-xs">
+                          {demo.agentPurpose}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-800">
+                          {demo.documentCount}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-800">
+                          {demo.evaluationTestCaseCount > 0
+                            ? demo.evaluationTestCaseCount
+                            : 'Not Available'}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-800">
+                          {demo.baselineEvaluationRunScore !== null
+                            ? `${demo.baselineEvaluationRunScore.toFixed(1)}%`
+                            : 'Not Available'}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-[#1E3A8A]">
+                          {demo.latestEvaluationRunScore !== null
+                            ? `${demo.latestEvaluationRunScore.toFixed(1)}%`
+                            : 'Not Available'}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-800">
+                          {demo.optimizationIterationsCompleted}
+                        </td>
+                        <td className="py-3 px-5 text-right font-mono tabular-nums text-slate-800 whitespace-nowrap">
+                          {remainingCell}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       )}
 
       {/* Recent Projects Table */}

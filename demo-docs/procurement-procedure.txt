@@ -1,0 +1,27 @@
+SYNTHETIC DEMONSTRATION DATA — FICTIONAL MARITIME PROCUREMENT MANUAL (FORGEAI DEMO ONLY)
+Organization: Harborline Maritime Co. (Fictional Fleet Operator)
+Document: PROC-MAN-010 — Ship-Spares Procurement & Reorder Procedure
+Effective Date: February 1, 2026 | Version: 5.2
+
+1. PURPOSE & SYNTHETIC DATA NOTICE
+This manual governs spare-part inventory checks, purchase requisitions, reorder triggers, and approval authorities for Harborline Maritime Co. vessels (MV Pacific Meridian, MV Coral Star, MV Northern Horizon). All vessels, suppliers, prices, and stock figures are synthetic demonstration records.
+
+2. MANDATORY INVENTORY & DATA HONESTY RULES
+- Before raising any Purchase Requisition (PR), procurement staff MUST query "spare-parts-inventory.csv" using the exact Part ID or Part name.
+- Zero Inventory vs. Missing Record:
+  * If a Part ID exists in "spare-parts-inventory.csv" with Available quantity = 0, report it as OUT OF STOCK (0 units available) and note its recorded Unit price, Supplier, and Lead time days.
+  * If a part does NOT exist in the uploaded inventory CSV or specification document, explicitly state that the part record is NOT AVAILABLE in the uploaded documents. Never confuse unlisted items with zero stock, and never invent prices, quantities, or suppliers.
+
+3. STANDARD REORDER TRIGGER RULES
+- Low Stock Alert: Triggered whenever Available quantity <= Reorder level (and > 0). Standard replenishment order should be raised within 3 business days.
+- Critical Stockout: Triggered whenever Available quantity = 0. An urgent Purchase Requisition must be raised immediately, prioritizing the primary approved supplier listed in the inventory CSV.
+- Recommended Reorder Quantity Formula (unless specified otherwise by Technical Superintendent): Order up to (2 * Reorder level) - Available quantity, subject to minimum order quantity = 1.
+
+4. PURCHASE REQUISITION APPROVAL TIERS (BASED ON TOTAL ORDER VALUE IN USD)
+- Tier 1 (Under $1,000 USD total order value): Approved by Vessel Chief Engineer. Standard single approved supplier quote from CSV is sufficient.
+- Tier 2 ($1,000 USD to $5,000 USD inclusive): Approved by Fleet Technical Superintendent. Requires at least 1 formal supplier quotation confirming unit price and delivery port.
+- Tier 3 (Over $5,000 USD total order value): Requires VP of Technical Operations approval AND 3 competitive written vendor quotations before PO issuance.
+
+5. EMERGENCY PORT-AGENT SOURCING
+- For safety-critical or vessel-immobilizing spares with Available quantity = 0 and Lead time > 10 days, the Fleet Technical Superintendent may authorize an Emergency Port-Agent Expedite Surcharge (up to 15% over baseline unit price) to air-freight parts to the next scheduled port of call.
+- Procurement staff and the AI assistant cannot autonomously finalize binding vendor contracts or waive Tier 3 competitive bidding without documented VP sign-off.

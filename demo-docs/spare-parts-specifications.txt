@@ -1,0 +1,63 @@
+SYNTHETIC DEMONSTRATION DATA — FICTIONAL TECHNICAL SPECIFICATIONS (FORGEAI DEMO ONLY)
+Organization: Harborline Maritime Co. (Fictional Fleet Operator)
+Document: SPEC-MAR-022 — Vessel Spare Parts Technical Specifications
+Effective Date: February 1, 2026 | Version: 3.0
+
+NOTE: This specification catalog covers only the critical spares actively tracked in Harborline Maritime Co.'s fleet maintenance registry. Any part not listed below has no verified specification in the uploaded repository.
+
+1. PROPULSION & ENGINE SPARES (MV PACIFIC MERIDIAN — Engine: Wartsila 6L46C)
+- SP-1001 | Main Engine Fuel Injector Assembly
+  * OEM Part Code: WRT-46C-INJ-882 | Supplier: Nordic Marine Propulsion AB
+  * Operating Pressure: 1,600 bar max injection pressure | Weight: 14.2 kg
+  * Inspection Interval: Every 6,000 running hours; replace nozzle tip or full assembly if opening pressure drops below 380 bar.
+  * Storage Requirement: Sealed VCI anti-corrosion pouch, dry store 10–35°C.
+
+- SP-1002 | Cylinder Liner O-Ring Seal Kit
+  * OEM Part Code: WRT-46C-SLK-104 | Supplier: Baltic Gasket & Seal Co.
+  * Material: Viton FKM fluorocarbon elastomer (upper ring) + EPDM (coolant rings), rated up to 200°C.
+  * Shelf Life: 36 months from manufacture date when stored away from UV light.
+
+- SP-1003 | Turbocharger Rotor Bearing Set
+  * OEM Part Code: NMP-TCB-910 | Supplier: Nordic Marine Propulsion AB
+  * Rated Speed: Up to 22,500 RPM | Bearing Type: Angular-contact high-precision steel-ceramic hybrid set.
+  * Critical Note: Must be replaced as a matched pair; installation requires hydraulic nut torque verification by certified marine engineer.
+
+- SP-4001 | Freshwater Generator Titanium Plate Pack
+  * OEM Part Code: ACP-FWG-TP40 | Supplier: Apex Centrifuges Pte Ltd
+  * Material: Grade 1 Titanium plates (0.5 mm thickness), 24-plate bundle with NBR clip-on gaskets.
+  * Operating Temp: Max 85°C jacket water heating side.
+
+2. AUXILIARY & PURIFIER SPARES (MV CORAL STAR — Auxiliary: Daihatsu 6DK-20)
+- SP-2001 | Lube Oil Purifier Bowl Disc Stack
+  * OEM Part Code: ACP-LOP-330 | Supplier: Apex Centrifuges Pte Ltd
+  * Material: AISI 316L stainless steel, 48 conical separation discs, balanced assembly.
+
+- SP-2002 | Seawater Cooling Pump Mechanical Seal
+  * OEM Part Code: BGS-SWP-209 | Supplier: Baltic Gasket & Seal Co.
+  * Seal Faces: Silicon Carbide vs Silicon Carbide with Hastelloy-C spring (corrosion-resistant for 3.5% salinity seawater).
+
+- SP-2003 | Auxiliary Generator AVR Module (Automatic Voltage Regulator)
+  * OEM Part Code: KME-AVR-440V | Supplier: Kobe Marine Electrics
+  * Input Sensing: 380–480V AC, 50/60 Hz | Voltage Regulation Accuracy: +/- 0.5%.
+  * ESD Warning: Handle strictly in anti-static packaging; test bench calibration required before installation.
+
+- SP-2004 | Boiler Feedwater Level Sensor
+  * OEM Part Code: KME-BFL-712 | Supplier: Kobe Marine Electrics
+  * Output Signal: 4–20 mA loop-powered capacitive probe, max working pressure 18 bar, max steam temp 210°C.
+
+3. SAFETY, HYDRAULICS & INSTRUMENTATION (MV NORTHERN HORIZON — Engine: MAN B&W 6S50MC)
+- SP-3001 | Bilge High-Level Float Switch
+  * OEM Part Code: HCS-BFS-115 | Supplier: Harbor Control Systems
+  * Housing: IP68 stainless steel 316 float body, 24V DC intrinsically safe dry contact rating.
+
+- SP-3002 | Steering Gear Hydraulic Solenoid Valve
+  * OEM Part Code: RHV-SG-504 | Supplier: Rotterdam Hydraulics BV
+  * Coil Voltage: 24V DC, 32W | Max Hydraulic Pressure: 315 bar | Port Standard: CETOP 5.
+
+- SP-3003 | Exhaust Gas Temperature Thermocouple
+  * OEM Part Code: HCS-EGT-K400 | Supplier: Harbor Control Systems
+  * Sensor Type: Type-K (Chromel-Alumel), measurement range 0°C to 850°C, Inconel 600 sheath.
+
+- SP-3004 | Main Air Compressor Piston Ring Set
+  * OEM Part Code: RHV-ACP-309 | Supplier: Rotterdam Hydraulics BV
+  * Stages: 2-stage 30 bar starting air compressor ring kit (compression + oil scraper rings), cast iron & PTFE-bronze alloy.

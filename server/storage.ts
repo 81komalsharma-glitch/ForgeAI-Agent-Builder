@@ -102,6 +102,10 @@ function toProjectSummary(rawProject: AgentProject): ProjectSummary {
   const optRuns = project.optimization?.runs ?? [];
   const latestOptRun = optRuns.length > 0 ? optRuns[optRuns.length - 1] : null;
 
+  const baselineRun = latestOptRun
+    ? runs.find((r) => r.runId === latestOptRun.baselineEvaluationRunId) ?? runs[0] ?? null
+    : runs[0] ?? null;
+
   const reportVersions = project.report?.versions ?? [];
   const latestReport =
     reportVersions.length > 0
@@ -115,6 +119,7 @@ function toProjectSummary(rawProject: AgentProject): ProjectSummary {
     targetAudience: project.targetAudience,
     responseTone: project.responseTone,
     brief: project.brief,
+    agentPurpose: project.requirements?.agentPurpose || project.brief,
     stage: project.stage,
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
@@ -132,8 +137,18 @@ function toProjectSummary(rawProject: AgentProject): ProjectSummary {
     evaluationValid: Boolean(evalSavedRecord?.validation.valid),
     evaluationTestCaseCount: evalSavedRecord?.testCases.length ?? 0,
     evaluationRunCount: runs.length,
+    baselineEvaluationRunScore: baselineRun?.scorecard?.overallScore ?? null,
     latestEvaluationRunScore: latestRun?.scorecard?.overallScore ?? null,
     latestEvaluationRunStatus: latestRun?.status ?? null,
+    latestEvaluationRunFailedCount: latestRun
+      ? latestRun.scorecard.counts.failedTests
+      : null,
+    latestEvaluationRunErrorCount: latestRun
+      ? latestRun.scorecard.counts.errorTests
+      : null,
+    latestEvaluationRunSkippedCount: latestRun
+      ? latestRun.scorecard.counts.skippedTests
+      : null,
     optimizationRunCount: optRuns.length,
     latestOptimizationScore: latestOptRun?.currentScorecard?.overallScore ?? null,
     latestOptimizationBaselineScore:

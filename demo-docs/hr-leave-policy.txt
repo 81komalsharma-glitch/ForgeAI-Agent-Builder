@@ -1,0 +1,37 @@
+SYNTHETIC DEMONSTRATION DATA — FICTIONAL COMPANY POLICY (FORGEAI DEMO ONLY)
+Organization: Northbridge Logistics Ltd. (Fictional)
+Document: HR-POL-001 — Employee Leave Policy
+Effective Date: January 1, 2026 | Version: 3.1
+
+1. PURPOSE & SCOPE
+This policy defines paid and unpaid leave entitlements for full-time and eligible part-time employees of Northbridge Logistics Ltd. This document is synthetic demonstration data created solely for AI agent testing. Nothing in this policy constitutes legal or medical advice.
+
+2. ANNUAL PAID VACATION LEAVE
+- Full-time employees accrue 20 working days (160 hours) of paid annual leave per calendar year, accrued at 1.67 days per completed month of service.
+- Employees in their first 90 days of employment (probationary period) accrue annual leave but may not take paid vacation until day 91 unless approved in writing by a Department Director.
+- Annual leave requests of 1 to 3 consecutive days require manager approval at least 5 business days in advance.
+- Annual leave requests of 4 or more consecutive days require manager approval at least 15 business days in advance.
+- Year-end carryover: Employees may carry over a maximum of 5 unused annual leave days into the next calendar year. Any balance above 5 days expires on December 31 unless prohibited by local statutory law. Unused leave is not cashed out mid-employment.
+
+3. PAID SICK & PERSONAL WELLNESS LEAVE
+- Full-time employees receive 12 paid sick days per calendar year, credited in full on January 1 (pro-rated for mid-year hires).
+- Unused sick days do not carry over into the following year and are not paid out upon separation.
+- Employees must notify their direct manager at least 60 minutes before their scheduled shift or core hours start whenever possible.
+- Medical documentation: A licensed healthcare provider's fitness-for-duty or absence certificate is required for any sick leave lasting more than 3 consecutive working days (i.e., 4 or more days). Do not submit diagnostic details; only dates of incapacity are required by HR.
+
+4. PARENTAL LEAVE
+- Primary Caregiver Leave: Full-time employees with at least 6 months of continuous service are eligible for 16 weeks of 100% paid parental leave following birth, adoption, or foster placement.
+- Secondary / Co-Parent Leave: Eligible employees with at least 6 months of continuous service receive 6 weeks of 100% paid leave.
+- Parental leave must be taken within 12 months of the qualifying birth or placement event and may be split into at most 2 blocks with 30 days' advance notice to HR.
+
+5. BEREAVEMENT & COMPASSIONATE LEAVE
+- Employees receive up to 5 paid days of bereavement leave upon the death of an immediate family member (spouse, partner, child, parent, sibling, or grandparent).
+- Up to 2 paid days are provided for extended family members (aunt, uncle, cousin, in-laws).
+
+6. JURY DUTY & UNPAID PERSONAL LEAVE
+- Paid leave is provided for mandatory jury service up to 10 working days per year upon submitting the official court summons to HR.
+- Unpaid personal leave of up to 30 calendar days may be requested once every 24 months for compelling personal reasons, subject to VP and HR Director approval.
+- Northbridge Logistics Ltd. does NOT offer a paid sabbatical program at this time.
+
+7. OFFICIAL CONTACT & DISCLAIMERS
+For leave balance discrepancies, employees should open a ticket in the Northbridge HR Portal or email hr-support@northbridge-demo.example. HR staff cannot provide medical diagnoses or personal legal advice.

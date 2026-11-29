@@ -913,6 +913,7 @@ export interface ProjectSummary {
   targetAudience: string;
   responseTone: string;
   brief: string;
+  agentPurpose: string;
   stage: PipelineStage;
   createdAt: string;
   updatedAt: string;
@@ -928,8 +929,12 @@ export interface ProjectSummary {
   evaluationValid: boolean;
   evaluationTestCaseCount: number;
   evaluationRunCount: number;
+  baselineEvaluationRunScore: number | null;
   latestEvaluationRunScore: number | null;
   latestEvaluationRunStatus: EvaluationRunStatus | null;
+  latestEvaluationRunFailedCount: number | null;
+  latestEvaluationRunErrorCount: number | null;
+  latestEvaluationRunSkippedCount: number | null;
   optimizationRunCount: number;
   latestOptimizationScore: number | null;
   latestOptimizationBaselineScore: number | null;
