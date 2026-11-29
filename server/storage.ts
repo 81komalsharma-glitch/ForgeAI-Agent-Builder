@@ -6,6 +6,7 @@ import type {
   AgentBuilderState,
   AgentProject,
   AgentRequirements,
+  ChatConversationRecord,
   EvaluationRunRecord,
   EvaluationState,
   IntakeInterviewState,
@@ -74,6 +75,9 @@ function normalizeProjectRecord(raw: AgentProject): AgentProject {
       raw.report && Array.isArray(raw.report.versions)
         ? raw.report
         : null,
+    chatConversations: Array.isArray(raw.chatConversations)
+      ? raw.chatConversations
+      : [],
   };
 }
 
@@ -140,6 +144,7 @@ function toProjectSummary(rawProject: AgentProject): ProjectSummary {
     reportCount: reportVersions.length,
     latestReportVersion: latestReport?.version ?? null,
     latestReportGeneratedAt: latestReport?.generatedAt ?? null,
+    chatConversationCount: project.chatConversations.length,
   };
 }
 
@@ -303,6 +308,7 @@ export async function createProject(input: {
       evaluationRuns: [],
       optimization: null,
       report: null,
+      chatConversations: [],
     };
 
     await saveProjectRecord(project);
@@ -471,6 +477,45 @@ export async function saveProjectReportVersion(
   };
 
   project.report = reportState;
+  project.updatedAt = new Date().toISOString();
+  await saveProjectRecord(project);
+  return project;
+}
+
+export async function saveProjectChatConversation(
+  projectId: string,
+  conversation: ChatConversationRecord
+): Promise<AgentProject | null> {
+  const project = await getProjectById(projectId);
+  if (!project) return null;
+
+  const existingIndex = project.chatConversations.findIndex(
+    (c) => c.conversationId === conversation.conversationId
+  );
+  if (existingIndex >= 0) {
+    project.chatConversations[existingIndex] = conversation;
+  } else {
+    project.chatConversations.unshift(conversation);
+  }
+  project.updatedAt = new Date().toISOString();
+  await saveProjectRecord(project);
+  return project;
+}
+
+export async function deleteProjectChatConversation(
+  projectId: string,
+  conversationId: string
+): Promise<AgentProject | null> {
+  const project = await getProjectById(projectId);
+  if (!project) return null;
+
+  const next = project.chatConversations.filter(
+    (c) => c.conversationId !== conversationId
+  );
+  if (next.length === project.chatConversations.length) {
+    return project;
+  }
+  project.chatConversations = next;
   project.updatedAt = new Date().toISOString();
   await saveProjectRecord(project);
   return project;

@@ -318,16 +318,16 @@ export function DashboardPage({
           ForgeAI Workflow Stages
         </h2>
         <p className="text-xs text-slate-500 mt-0.5">
-          Stages 1–5 (Create Agent, Requirements &amp; Groundability Guard, Agent Builder, Evaluation Runner &amp; AI Judge, and Critic-Optimizer) are active.
+          All 7 pipeline stages (Create Agent, Requirements &amp; Groundability Guard, Agent Builder, Evaluation Runner &amp; AI Judge, Critic-Optimizer, Honest Reports, and Generic Agent Chat Runner) are active.
         </p>
 
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3 text-xs">
           <button
             type="button"
             onClick={() => onNavigate('create')}
             className="text-left p-3.5 rounded-lg border border-slate-200 hover:border-[#1E3A8A] transition-colors"
           >
-            <p className="font-semibold text-[#1E3A8A]">01. Create Agent (Active)</p>
+            <p className="font-semibold text-[#1E3A8A]">01. Create Agent</p>
             <p className="mt-1 text-slate-600">
               Capture written project brief and parse PDF, TXT, or CSV documents.
             </p>
@@ -338,7 +338,7 @@ export function DashboardPage({
             onClick={() => onNavigate('requirements')}
             className="text-left p-3.5 rounded-lg border border-slate-200 hover:border-[#1E3A8A] transition-colors"
           >
-            <p className="font-semibold text-[#1E3A8A]">02. Requirements (Active)</p>
+            <p className="font-semibold text-[#1E3A8A]">02. Requirements</p>
             <p className="mt-1 text-slate-600">
               AI clarification interview, 10-part specification, and groundability guard.
             </p>
@@ -349,7 +349,7 @@ export function DashboardPage({
             onClick={() => onNavigate('builder')}
             className="text-left p-3.5 rounded-lg border border-slate-200 hover:border-[#1E3A8A] transition-colors"
           >
-            <p className="font-semibold text-[#1E3A8A]">03. Agent Builder (Active)</p>
+            <p className="font-semibold text-[#1E3A8A]">03. Agent Builder</p>
             <p className="mt-1 text-slate-600">
               Generate, edit, validate, and version declarative agent definitions.
             </p>
@@ -360,7 +360,7 @@ export function DashboardPage({
             onClick={() => onNavigate('evaluation')}
             className="text-left p-3.5 rounded-lg border border-slate-200 hover:border-[#1E3A8A] transition-colors"
           >
-            <p className="font-semibold text-[#1E3A8A]">04. Evaluation (Active)</p>
+            <p className="font-semibold text-[#1E3A8A]">04. Evaluation</p>
             <p className="mt-1 text-slate-600">
               Generate, run, and independently judge 20+ grounded test cases.
             </p>
@@ -371,9 +371,31 @@ export function DashboardPage({
             onClick={() => onNavigate('optimizer')}
             className="text-left p-3.5 rounded-lg border border-slate-200 hover:border-[#1E3A8A] transition-colors"
           >
-            <p className="font-semibold text-[#1E3A8A]">05. Optimizer (Active)</p>
+            <p className="font-semibold text-[#1E3A8A]">05. Optimizer</p>
             <p className="mt-1 text-slate-600">
               Classify failures, approve targeted fixes, and rerun up to 3 iterations.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('reports')}
+            className="text-left p-3.5 rounded-lg border border-slate-200 hover:border-[#1E3A8A] transition-colors"
+          >
+            <p className="font-semibold text-[#1E3A8A]">06. Reports</p>
+            <p className="mt-1 text-slate-600">
+              Honest PDF &amp; JSON pipeline reports with baseline vs final comparisons.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('chat')}
+            className="text-left p-3.5 rounded-lg border border-slate-200 hover:border-[#1E3A8A] transition-colors"
+          >
+            <p className="font-semibold text-[#1E3A8A]">07. Chat Runner</p>
+            <p className="mt-1 text-slate-600">
+              Run any saved or optimized agent dynamically with citations &amp; tools.
             </p>
           </button>
         </div>

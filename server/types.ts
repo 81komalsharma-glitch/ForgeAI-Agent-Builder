@@ -233,6 +233,7 @@ export interface RetrievedChunkRecord {
   snippet: string;
   charStart: number;
   charEnd: number;
+  pageNumber?: number | null;
 }
 
 export interface ExecutedToolRecord {
@@ -831,6 +832,59 @@ export interface ProjectReportState {
   versions: ProjectReportVersion[];
 }
 
+export type ChatMessageRole = 'user' | 'assistant';
+
+export interface ChatConversationMessage {
+  id: string;
+  role: ChatMessageRole;
+  content: string;
+  timestamp: string;
+  sourcesRetrieved?: RetrievedChunkRecord[];
+  citedDocumentNames?: string[];
+  toolsUsed?: ExecutedToolRecord[];
+  unavailabilityNoted?: boolean;
+}
+
+export interface ChatConversationRecord {
+  conversationId: string;
+  projectId: string;
+  agentId: string;
+  agentName: string;
+  agentVersion: number;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  messages: ChatConversationMessage[];
+}
+
+export interface SavedAgentVersionOption {
+  version: number;
+  source: AgentVersionRecord['source'];
+  createdAt: string;
+  updatedAt: string;
+  notes: string;
+  valid: boolean;
+  validationErrors: string[];
+  isSavedDefault: boolean;
+  definition: AgentDefinition;
+}
+
+export interface SavedAgentProjectGroup {
+  projectId: string;
+  projectName: string;
+  domain: string;
+  projectStage: PipelineStage;
+  agentPurpose: string;
+  targetAudience: string;
+  documentCount: number;
+  documentNames: string[];
+  parsedDocumentCount: number;
+  scope: string[];
+  savedDefaultVersion: number | null;
+  suggestedQuestions: string[];
+  versions: SavedAgentVersionOption[];
+}
+
 export interface AgentProject {
   id: string;
   name: string;
@@ -849,6 +903,7 @@ export interface AgentProject {
   evaluationRuns: EvaluationRunRecord[];
   optimization: OptimizationState | null;
   report: ProjectReportState | null;
+  chatConversations: ChatConversationRecord[];
 }
 
 export interface ProjectSummary {
@@ -882,4 +937,5 @@ export interface ProjectSummary {
   reportCount: number;
   latestReportVersion: number | null;
   latestReportGeneratedAt: string | null;
+  chatConversationCount: number;
 }

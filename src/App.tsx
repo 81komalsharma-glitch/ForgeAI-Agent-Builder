@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ModulePendingView } from './components/common/ModulePendingView';
 import { Sidebar } from './components/layout/Sidebar';
 import { TopBar } from './components/layout/TopBar';
 import { ProjectDetailModal } from './components/projects/ProjectDetailModal';
 import { AgentBuilderPage } from './pages/AgentBuilderPage';
+import { ChatPage } from './pages/ChatPage';
 import { CreateAgentPage } from './pages/CreateAgentPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { EvaluationPage } from './pages/EvaluationPage';
 import { OptimizerPage } from './pages/OptimizerPage';
+import { ReportPage } from './pages/ReportPage';
 import { RequirementsPage } from './pages/RequirementsPage';
 import { fetchProjects } from './services/api';
 import type { AgentProject, NavSectionId, ProjectSummary } from './types/agent';
@@ -183,11 +184,18 @@ export default function App() {
               onNavigate={handleSelectSection}
               onProjectsChanged={loadProjects}
             />
-          ) : (
-            <ModulePendingView
-              section={activeSection}
-              selectedProject={selectedProject}
+          ) : activeSection === 'reports' ? (
+            <ReportPage
+              selectedProjectId={selectedProjectId}
               onNavigate={handleSelectSection}
+              onProjectsChanged={loadProjects}
+            />
+          ) : (
+            <ChatPage
+              selectedProjectId={selectedProjectId}
+              onSelectProject={handleSelectProject}
+              onNavigate={handleSelectSection}
+              onProjectsChanged={loadProjects}
             />
           )}
         </main>

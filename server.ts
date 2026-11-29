@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import 'dotenv/config';
 import express from 'express';
 import multer from 'multer';
@@ -9,6 +10,11 @@ import {
   regenerateAgentSection,
   validateAgentDefinition,
 } from './server/agentBuilder.ts';
+import {
+  buildSuggestedQuestionsForAgent,
+  MAX_CHAT_MESSAGE_LENGTH,
+  runAgentChatTurn,
+} from './server/agentRuntime.ts';
 import {
   assertEvaluationPrerequisites,
   auditEvaluationSetWithGemini,
@@ -44,9 +50,15 @@ import {
   updateIterationChangeDecisions,
 } from './server/optimizer.ts';
 import {
+  generateProjectReport,
+  validateReportVersion,
+} from './server/reportGenerator.ts';
+import { generateReportPdfBuffer } from './server/reportPdf.ts';
+import {
   addDocumentsToProject,
   createProject,
   deleteProject,
+  deleteProjectChatConversation,
   ensureStorageDirs,
   getExtractedDocumentText,
   getProjectById,
@@ -55,17 +67,23 @@ import {
   MAX_FILES_PER_PROJECT,
   removeDocumentFromProject,
   saveProjectAgentConfig,
+  saveProjectChatConversation,
   saveProjectEvaluation,
   saveProjectEvaluationRun,
   saveProjectIntakeInterview,
   saveProjectOptimizationRun,
+  saveProjectReportVersion,
   saveProjectRequirements,
   type IncomingUploadedFile,
 } from './server/storage.ts';
 import type {
   AgentSectionKey,
   AgentVersionRecord,
+  ChatConversationMessage,
+  ChatConversationRecord,
   EvaluationDatasetVersion,
+  SavedAgentProjectGroup,
+  SavedAgentVersionOption,
 } from './server/types.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -1463,6 +1481,477 @@ async function startServer(): Promise<void> {
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Failed to export optimization run.';
+      res.status(400).json({ error: message });
+    }
+  });
+
+  // =========================================================================
+  // Stage 06: Honest Project Report Generator (JSON + PDF)
+  // =========================================================================
+  app.post('/api/projects/:id/reports/generate', async (req, res) => {
+    try {
+      const project = await getProjectById(req.params.id);
+      if (!project) {
+        res.status(404).json({ error: 'Project not found.' });
+        return;
+      }
+
+      const skipGemini = Boolean(req.body?.skipGemini);
+      const report = await generateProjectReport(project, { skipGemini });
+      const updated = await saveProjectReportVersion(project.id, report);
+
+      res.status(201).json({ project: updated, report });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to generate project report.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.get('/api/projects/:id/reports/:version/json', async (req, res) => {
+    try {
+      const project = await getProjectById(req.params.id);
+      if (!project) {
+        res.status(404).json({ error: 'Project not found.' });
+        return;
+      }
+      const verNum = Number(req.params.version);
+      const report = project.report?.versions.find((r) => r.version === verNum);
+      if (!report) {
+        res.status(404).json({ error: 'Report version not found.' });
+        return;
+      }
+
+      const validation = validateReportVersion(report);
+      if (!validation.valid) {
+        res.status(400).json({
+          error: validation.errors[0] || 'Report validation failed.',
+          validation,
+        });
+        return;
+      }
+
+      const safeSlug =
+        project.name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'project';
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${safeSlug}-report-v${report.version}.json"`
+      );
+      res.send(JSON.stringify(report, null, 2));
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to export JSON report.';
+      res.status(400).json({ error: message });
+    }
+  });
+
+  app.get('/api/projects/:id/reports/:version/pdf', async (req, res) => {
+    try {
+      const project = await getProjectById(req.params.id);
+      if (!project) {
+        res.status(404).json({ error: 'Project not found.' });
+        return;
+      }
+      const verNum = Number(req.params.version);
+      const report = project.report?.versions.find((r) => r.version === verNum);
+      if (!report) {
+        res.status(404).json({ error: 'Report version not found.' });
+        return;
+      }
+
+      const validation = validateReportVersion(report);
+      if (!validation.valid) {
+        res.status(400).json({
+          error: validation.errors[0] || 'Report validation failed.',
+          validation,
+        });
+        return;
+      }
+
+      const pdfBuffer = generateReportPdfBuffer(report);
+      const safeSlug =
+        project.name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'project';
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Length', String(pdfBuffer.length));
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${safeSlug}-report-v${report.version}.pdf"`
+      );
+      res.send(pdfBuffer);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to generate PDF report.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  // =========================================================================
+  // Stage 07: Generic Agent Chat Runner
+  // =========================================================================
+  app.get('/api/chat/agents', async (_req, res) => {
+    try {
+      const summaries = await listProjects();
+      const loaded = await Promise.all(
+        summaries.map((s) => getProjectById(s.id).catch(() => null))
+      );
+
+      const agents: SavedAgentProjectGroup[] = [];
+      for (const project of loaded) {
+        if (!project || !project.agentConfig || project.agentConfig.versions.length === 0) {
+          continue;
+        }
+
+        const savedDefaultVer = project.agentConfig.savedVersion ?? null;
+        const sortedVersions = [...project.agentConfig.versions].sort(
+          (a, b) => b.version - a.version
+        );
+
+        const versions: SavedAgentVersionOption[] = sortedVersions.map((ver) => {
+          const liveValidation = validateAgentDefinition(project, ver.definition);
+          const mergedErrors = Array.from(
+            new Set([
+              ...ver.validation.errors.map((e) => e.message),
+              ...liveValidation.errors.map((e) => e.message),
+            ])
+          );
+          const valid = ver.validation.valid && liveValidation.valid;
+
+          return {
+            version: ver.version,
+            source: ver.source,
+            createdAt: ver.createdAt,
+            updatedAt: ver.updatedAt,
+            notes: ver.notes,
+            valid,
+            validationErrors: mergedErrors,
+            isSavedDefault: savedDefaultVer === ver.version,
+            definition: ver.definition,
+          };
+        });
+
+        const defaultRecord =
+          (savedDefaultVer !== null
+            ? sortedVersions.find((v) => v.version === savedDefaultVer)
+            : undefined) ?? sortedVersions[0];
+
+        agents.push({
+          projectId: project.id,
+          projectName: project.name,
+          domain: project.domain || 'General',
+          projectStage: project.stage,
+          agentPurpose: project.requirements?.agentPurpose || project.brief,
+          targetAudience:
+            project.requirements?.targetAudience || project.targetAudience || '',
+          documentCount: project.documents.length,
+          documentNames: project.documents.map((d) => d.originalName),
+          parsedDocumentCount: project.documents.filter(
+            (d) => d.parseStatus === 'parsed'
+          ).length,
+          scope: project.requirements?.scope ?? [],
+          savedDefaultVersion: savedDefaultVer,
+          suggestedQuestions: defaultRecord
+            ? buildSuggestedQuestionsForAgent(project, defaultRecord)
+            : [],
+          versions,
+        });
+      }
+
+      res.json({ agents });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to load saved agents.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.get('/api/projects/:id/chat/conversations', async (req, res) => {
+    try {
+      const project = await getProjectById(req.params.id);
+      if (!project) {
+        res.status(404).json({ error: 'Project not found.' });
+        return;
+      }
+
+      let filterVersion: number | null = null;
+      if (req.query.agentVersion !== undefined && req.query.agentVersion !== '') {
+        const parsed = Number(req.query.agentVersion);
+        if (!Number.isInteger(parsed) || parsed < 1) {
+          res.status(400).json({ error: 'Invalid agentVersion query parameter.' });
+          return;
+        }
+        filterVersion = parsed;
+      }
+
+      const conversations = project.chatConversations
+        .filter((c) => {
+          if (c.projectId !== project.id) return false;
+          if (filterVersion !== null && c.agentVersion !== filterVersion) return false;
+          return true;
+        })
+        .sort(
+          (a, b) =>
+            new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+        );
+
+      res.json({ conversations });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to list chat conversations.';
+      res.status(400).json({ error: message });
+    }
+  });
+
+  app.post('/api/projects/:id/chat/conversations', async (req, res) => {
+    try {
+      const project = await getProjectById(req.params.id);
+      if (!project) {
+        res.status(404).json({ error: 'Project not found.' });
+        return;
+      }
+      if (!project.agentConfig || project.agentConfig.versions.length === 0) {
+        res.status(400).json({
+          error: 'No saved agent definition exists for this project.',
+        });
+        return;
+      }
+
+      const requestedVer =
+        typeof req.body?.agentVersion === 'number'
+          ? req.body.agentVersion
+          : project.agentConfig.savedVersion ??
+            project.agentConfig.versions[project.agentConfig.versions.length - 1]
+              ?.version;
+
+      const verRecord = project.agentConfig.versions.find(
+        (v) => v.version === requestedVer
+      );
+      if (!verRecord) {
+        res.status(400).json({
+          error: `Agent definition version v${String(requestedVer)} does not exist in this project.`,
+        });
+        return;
+      }
+
+      const liveValidation = validateAgentDefinition(project, verRecord.definition);
+      if (!verRecord.validation.valid || !liveValidation.valid) {
+        const reason =
+          verRecord.validation.errors[0]?.message ||
+          liveValidation.errors[0]?.message ||
+          'Agent definition is invalid.';
+        res.status(400).json({
+          error: `Selected agent v${verRecord.version} is invalid and cannot start a chat: ${reason}`,
+        });
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const conversation: ChatConversationRecord = {
+        conversationId: `conv-${crypto.randomUUID().slice(0, 10)}`,
+        projectId: project.id,
+        agentId: `${project.id}:v${verRecord.version}`,
+        agentName: verRecord.definition.agentName || project.name,
+        agentVersion: verRecord.version,
+        title: `New Chat (${verRecord.definition.agentName || project.name} v${verRecord.version})`,
+        createdAt: now,
+        updatedAt: now,
+        messages: [],
+      };
+
+      const updated = await saveProjectChatConversation(project.id, conversation);
+      res.status(201).json({ project: updated, conversation });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to create conversation.';
+      res.status(400).json({ error: message });
+    }
+  });
+
+  app.post('/api/projects/:id/chat/messages', async (req, res) => {
+    try {
+      const project = await getProjectById(req.params.id);
+      if (!project) {
+        res.status(404).json({ error: 'Project not found.' });
+        return;
+      }
+      if (!project.agentConfig || project.agentConfig.versions.length === 0) {
+        res.status(400).json({
+          error: 'No saved agent definition exists for this project.',
+        });
+        return;
+      }
+
+      const rawMessage =
+        typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+      if (!rawMessage) {
+        res.status(400).json({ error: 'Message cannot be empty.' });
+        return;
+      }
+      if (rawMessage.length > MAX_CHAT_MESSAGE_LENGTH) {
+        res.status(400).json({
+          error: `Message exceeds maximum length of ${MAX_CHAT_MESSAGE_LENGTH} characters.`,
+        });
+        return;
+      }
+
+      const requestedVer =
+        typeof req.body?.agentVersion === 'number'
+          ? req.body.agentVersion
+          : project.agentConfig.savedVersion ??
+            project.agentConfig.versions[project.agentConfig.versions.length - 1]
+              ?.version;
+
+      const verRecord = project.agentConfig.versions.find(
+        (v) => v.version === requestedVer
+      );
+      if (!verRecord) {
+        res.status(400).json({
+          error: `Agent definition version v${String(requestedVer)} was not found in this project.`,
+        });
+        return;
+      }
+
+      const liveValidation = validateAgentDefinition(project, verRecord.definition);
+      if (!verRecord.validation.valid || !liveValidation.valid) {
+        const reason =
+          verRecord.validation.errors[0]?.message ||
+          liveValidation.errors[0]?.message ||
+          'Agent definition failed validation.';
+        res.status(400).json({
+          error: `Agent v${verRecord.version} is invalid and cannot run: ${reason}`,
+        });
+        return;
+      }
+
+      let targetConversation: ChatConversationRecord | undefined;
+      const requestedConvId =
+        typeof req.body?.conversationId === 'string' &&
+        req.body.conversationId.trim().length > 0
+          ? req.body.conversationId.trim()
+          : null;
+
+      if (requestedConvId) {
+        targetConversation = project.chatConversations.find(
+          (c) => c.conversationId === requestedConvId
+        );
+        if (!targetConversation) {
+          res.status(404).json({
+            error: 'Selected conversation was not found in this project.',
+          });
+          return;
+        }
+        if (
+          targetConversation.projectId !== project.id ||
+          targetConversation.agentVersion !== verRecord.version
+        ) {
+          res.status(400).json({
+            error: `Conversation ${requestedConvId} belongs to agent v${targetConversation.agentVersion} and cannot be mixed with v${verRecord.version}.`,
+          });
+          return;
+        }
+      }
+
+      if (!isGeminiConfigured()) {
+        res.status(503).json({
+          error:
+            'GEMINI_API_KEY is not configured on the server. Add it in Settings > Secrets.',
+        });
+        return;
+      }
+
+      const extractedDocs = await getProjectExtractedDocuments(project.id);
+      const turn = await runAgentChatTurn({
+        agentDefinition: verRecord.definition,
+        extractedDocs,
+        history: targetConversation?.messages ?? [],
+        userMessage: rawMessage,
+      });
+
+      const userTs = new Date().toISOString();
+      const assistantTs = new Date().toISOString();
+      const userMessage: ChatConversationMessage = {
+        id: `msg-${crypto.randomUUID().slice(0, 10)}`,
+        role: 'user',
+        content: rawMessage,
+        timestamp: userTs,
+      };
+      const assistantMessage: ChatConversationMessage = {
+        id: `msg-${crypto.randomUUID().slice(0, 10)}`,
+        role: 'assistant',
+        content: turn.actualAnswer,
+        timestamp: assistantTs,
+        sourcesRetrieved: turn.retrievedEvidence,
+        citedDocumentNames: turn.citedDocumentNames,
+        toolsUsed: turn.toolsUsed,
+        unavailabilityNoted: turn.unavailabilityNoted,
+      };
+
+      const shortTitle =
+        rawMessage.length > 60 ? `${rawMessage.slice(0, 60)}...` : rawMessage;
+
+      const updatedConversation: ChatConversationRecord = targetConversation
+        ? {
+            ...targetConversation,
+            agentName: verRecord.definition.agentName || targetConversation.agentName,
+            title:
+              targetConversation.messages.length === 0
+                ? shortTitle
+                : targetConversation.title,
+            updatedAt: assistantTs,
+            messages: [...targetConversation.messages, userMessage, assistantMessage],
+          }
+        : {
+            conversationId: `conv-${crypto.randomUUID().slice(0, 10)}`,
+            projectId: project.id,
+            agentId: `${project.id}:v${verRecord.version}`,
+            agentName: verRecord.definition.agentName || project.name,
+            agentVersion: verRecord.version,
+            title: shortTitle,
+            createdAt: userTs,
+            updatedAt: assistantTs,
+            messages: [userMessage, assistantMessage],
+          };
+
+      const updated = await saveProjectChatConversation(project.id, updatedConversation);
+      res.json({
+        project: updated,
+        conversation: updatedConversation,
+        userMessage,
+        assistantMessage,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to execute agent chat turn.';
+      const isUnavailable =
+        message.includes('temporarily unavailable') ||
+        message.includes('RESOURCE_EXHAUSTED') ||
+        message.includes('quota') ||
+        message.includes('429');
+      res.status(isUnavailable ? 503 : 500).json({ error: message });
+    }
+  });
+
+  app.delete('/api/projects/:id/chat/conversations/:convId', async (req, res) => {
+    try {
+      const project = await getProjectById(req.params.id);
+      if (!project) {
+        res.status(404).json({ error: 'Project not found.' });
+        return;
+      }
+      const updated = await deleteProjectChatConversation(
+        project.id,
+        req.params.convId
+      );
+      res.json({ project: updated, deleted: true });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to delete conversation.';
       res.status(400).json({ error: message });
     }
   });

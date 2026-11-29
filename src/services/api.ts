@@ -3,6 +3,8 @@ import type {
   AgentProject,
   AgentSectionKey,
   AgentValidationResult,
+  ChatConversationMessage,
+  ChatConversationRecord,
   EvaluationPromptTemplateMeta,
   EvaluationRunRecord,
   EvaluationTestCase,
@@ -10,7 +12,9 @@ import type {
   EvaluationValidationResult,
   HealthStatus,
   OptimizationRunRecord,
+  ProjectReportVersion,
   ProjectSummary,
+  SavedAgentProjectGroup,
   StoredDocument,
 } from '../types/agent';
 
@@ -610,4 +614,164 @@ export async function stopOptimizationRun(
     optimizationRun: OptimizationRunRecord;
   }>(res);
 }
+
+// =========================================================================
+// Stage 06: Honest Report Generator API
+// =========================================================================
+export async function generateProjectReport(
+  projectId: string,
+  options?: { skipGemini?: boolean }
+): Promise<{
+  project: AgentProject;
+  report: ProjectReportVersion;
+}> {
+  const res = await fetch(
+    `/api/projects/${encodeURIComponent(projectId)}/reports/generate`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(options ? { skipGemini: Boolean(options.skipGemini) } : {}),
+    }
+  );
+  return handleResponse<{
+    project: AgentProject;
+    report: ProjectReportVersion;
+  }>(res);
+}
+
+async function triggerBlobDownload(url: string, fallbackFilename: string): Promise<void> {
+  const res = await fetch(url);
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(
+      typeof errData?.error === 'string' && errData.error.length > 0
+        ? errData.error
+        : `Download failed with status ${res.status}`
+    );
+  }
+  const blob = await res.blob();
+  const disposition = res.headers.get('Content-Disposition') || '';
+  const match = /filename="([^"]+)"/.exec(disposition);
+  const filename = match ? match[1] : fallbackFilename;
+
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+export async function downloadProjectReportJson(
+  projectId: string,
+  version: number,
+  fallbackFilename: string
+): Promise<void> {
+  await triggerBlobDownload(
+    `/api/projects/${encodeURIComponent(projectId)}/reports/${version}/json`,
+    fallbackFilename
+  );
+}
+
+export async function downloadProjectReportPdf(
+  projectId: string,
+  version: number,
+  fallbackFilename: string
+): Promise<void> {
+  await triggerBlobDownload(
+    `/api/projects/${encodeURIComponent(projectId)}/reports/${version}/pdf`,
+    fallbackFilename
+  );
+}
+
+// =========================================================================
+// Stage 07: Generic Agent Chat Runner API
+// =========================================================================
+export async function fetchSavedChatAgents(): Promise<SavedAgentProjectGroup[]> {
+  const res = await fetch('/api/chat/agents');
+  const data = await handleResponse<{ agents: SavedAgentProjectGroup[] }>(res);
+  return data.agents;
+}
+
+export async function fetchChatConversations(
+  projectId: string,
+  agentVersion?: number
+): Promise<ChatConversationRecord[]> {
+  const qs =
+    typeof agentVersion === 'number'
+      ? `?agentVersion=${encodeURIComponent(String(agentVersion))}`
+      : '';
+  const res = await fetch(
+    `/api/projects/${encodeURIComponent(projectId)}/chat/conversations${qs}`
+  );
+  const data = await handleResponse<{ conversations: ChatConversationRecord[] }>(res);
+  return data.conversations;
+}
+
+export async function createChatConversation(
+  projectId: string,
+  agentVersion: number
+): Promise<{
+  project: AgentProject;
+  conversation: ChatConversationRecord;
+}> {
+  const res = await fetch(
+    `/api/projects/${encodeURIComponent(projectId)}/chat/conversations`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agentVersion }),
+    }
+  );
+  return handleResponse<{
+    project: AgentProject;
+    conversation: ChatConversationRecord;
+  }>(res);
+}
+
+export async function sendChatMessage(
+  projectId: string,
+  payload: {
+    agentVersion: number;
+    message: string;
+    conversationId?: string | null;
+  }
+): Promise<{
+  project: AgentProject;
+  conversation: ChatConversationRecord;
+  userMessage: ChatConversationMessage;
+  assistantMessage: ChatConversationMessage;
+}> {
+  const res = await fetch(
+    `/api/projects/${encodeURIComponent(projectId)}/chat/messages`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }
+  );
+  return handleResponse<{
+    project: AgentProject;
+    conversation: ChatConversationRecord;
+    userMessage: ChatConversationMessage;
+    assistantMessage: ChatConversationMessage;
+  }>(res);
+}
+
+export async function deleteChatConversation(
+  projectId: string,
+  conversationId: string
+): Promise<{ project: AgentProject; deleted: boolean }> {
+  const res = await fetch(
+    `/api/projects/${encodeURIComponent(projectId)}/chat/conversations/${encodeURIComponent(conversationId)}`,
+    { method: 'DELETE' }
+  );
+  return handleResponse<{ project: AgentProject; deleted: boolean }>(res);
+}
+
 

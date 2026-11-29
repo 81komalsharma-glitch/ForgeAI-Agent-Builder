@@ -307,8 +307,7 @@ function buildDeterministicLimitationsAndImprovements(
   }
 
   const unimplementedFeatures = [
-    'Interactive Chat with Agent sandbox (Stage 07) is not yet implemented.',
-    'External tool integrations defined in output/tool specs remain specification-only (no third-party API execution).',
+    'Custom third-party enterprise API connectors beyond the built-in ForgeAI runtime tool registry (calculator, current_datetime, csv_lookup, wikipedia_summary) require external deployment.',
     'Persistent external vector database / embedding index outside per-project local JSON storage is not connected.',
   ];
 
@@ -362,17 +361,19 @@ function buildDeterministicLimitationsAndImprovements(
   } else {
     const finalSc = finalRun.scorecard;
     const baseSc = baselineRun?.scorecard;
+    const baseOverall = baseSc?.overallScore ?? null;
+    const finalOverall = finalSc.overallScore;
     if (
       latestOptRun &&
       baselineRun &&
       baselineRun.runId !== finalRun.runId &&
-      baseSc?.overallScore !== null &&
-      finalSc.overallScore !== null
+      baseOverall !== null &&
+      finalOverall !== null
     ) {
-      const delta = round2(finalSc.overallScore - baseSc.overallScore);
+      const delta = round2(finalOverall - baseOverall);
       const sign = delta > 0 ? '+' : '';
       summaryParts.push(
-        `Baseline overall score was ${baseSc.overallScore.toFixed(1)}% (Agent v${baselineRun.agentVersion}); after ${latestOptRun.iterations.filter((i) => i.status === 'completed').length} optimization iteration(s), final overall score is ${finalSc.overallScore.toFixed(1)}% (Agent v${finalRun.agentVersion}, ${sign}${delta.toFixed(2)} pts).`
+        `Baseline overall score was ${baseOverall.toFixed(1)}% (Agent v${baselineRun.agentVersion}); after ${latestOptRun.iterations.filter((i) => i.status === 'completed').length} optimization iteration(s), final overall score is ${finalOverall.toFixed(1)}% (Agent v${finalRun.agentVersion}, ${sign}${delta.toFixed(2)} pts).`
       );
     } else if (finalSc.overallScore !== null) {
       summaryParts.push(
