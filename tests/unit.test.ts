@@ -12,6 +12,12 @@ import {
 import { validateEvaluationTestCases } from '../server/evaluation.ts';
 import { computeEvaluationScorecard } from '../server/evaluationRunner.ts';
 import {
+  formatGeminiError,
+  getGeminiClient,
+  isGeminiConfigured,
+  isTransientGeminiError,
+} from '../server/gemini.ts';
+import {
   applyApprovedChangesAndPrepareRerun,
   applySurgicalPatches,
   finalizeOptimizationIteration,
@@ -1014,3 +1020,36 @@ test('9. Storage enforces path traversal guards and strict per-project document 
     if (proj2Id) await deleteProject(proj2Id);
   }
 });
+
+// ---------------------------------------------------------------------------
+// 10. Gemini API configuration & error/retry handling guards
+// ---------------------------------------------------------------------------
+test('10. Gemini helper validates missing API key cleanly and detects transient rate-limit errors', () => {
+  const originalKey = process.env.GEMINI_API_KEY;
+  try {
+    delete process.env.GEMINI_API_KEY;
+    assert.equal(isGeminiConfigured(), false);
+    assert.throws(() => getGeminiClient(), /GEMINI_API_KEY is not configured on the server/i);
+
+    process.env.GEMINI_API_KEY = 'MY_GEMINI_API_KEY';
+    assert.equal(isGeminiConfigured(), false);
+    assert.throws(() => getGeminiClient(), /GEMINI_API_KEY is not configured on the server/i);
+  } finally {
+    if (originalKey !== undefined) {
+      process.env.GEMINI_API_KEY = originalKey;
+    } else {
+      delete process.env.GEMINI_API_KEY;
+    }
+  }
+
+  assert.equal(isTransientGeminiError(new Error('429 RESOURCE_EXHAUSTED')), true);
+  assert.equal(isTransientGeminiError(new Error('503 UNAVAILABLE: high demand')), true);
+  assert.equal(isTransientGeminiError(new Error('400 INVALID_ARGUMENT')), false);
+
+  const formattedTransient = formatGeminiError(
+    new Error('429 RESOURCE_EXHAUSTED'),
+    'Fallback'
+  );
+  assert.match(formattedTransient.message, /temporarily unavailable/i);
+});
+
